@@ -25,6 +25,7 @@ const manifest = {
       { name: 'search', isRequired: false }
     ] },
     { type: 'tv', id: 'nuvio_sports_networks', name: '📺 24/7 Live TV', extra: [
+      { name: 'genre', options: ['All', 'USA TV', 'UK TV', 'Canada TV', 'Sports Channels', 'World News', 'Cricket', 'Hindi', 'Arabic TV', 'Spain & Latam', 'Entertainment'], isRequired: false },
       { name: 'search', isRequired: false },
       { name: 'skip', isRequired: false }
     ] },
