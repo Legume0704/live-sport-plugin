@@ -11,6 +11,7 @@ const { ENGLISH, parseSelectedLanguages, parseLanguagePriority, compareStreams, 
 const { BASE_URL } = require('./config');
 const { performance } = require('perf_hooks');
 const SkTechCrypto = require('./resolver/sktech/SkTechCrypto');
+const { parseAddonId } = require('./services/AddonId');
 const { manifestPlaybackUrl } = require('./services/ManifestPlaybackUrl');
 const { manifestUserAgent } = require('./services/ManifestUserAgent');
 const { relations: timingRelations } = require('./services/TimingRuntime');
@@ -1699,18 +1700,7 @@ async function handleStream(type, id, config) {
   }
 
   const cacheService = container.resolve('cacheService');
-  let rawId = id.replace('nuvio_sport_', '');
-  let episodeIndex = null;
-  let isHubEpisode = false;
-  if (rawId.includes(':')) {
-    const parts = rawId.split(':');
-    rawId = parts[0];
-    if (parts[1] && parts[1].startsWith('hub_')) {
-      isHubEpisode = true;
-    }
-    episodeIndex = parseInt(parts[2], 10);
-  }
-  const matchId = rawId;
+  const { matchId, episodeIndex, isHubEpisode } = parseAddonId(id);
 
   if (!matchId) return { streams: [] };
   const match = cacheService.findMatch(matchId);

@@ -458,6 +458,14 @@ Without that env var a bundle resolves its cache to `<bundle dir>/matches_cache.
 - In pinned mode, an HTTP response on `127.0.0.1:7003` may belong to *something else*. Nothing adopts
   it, and nothing kills it.
 
+### 6.17 Add-on ids can contain colons — never `split(':')[0]`
+`nuvio_sport_<matchId>` is the shape, but some providers mint match ids with colons (CDNLive:
+`cdn_daddy:2026-12-11:evertonw-arsenalw`). Only a trailing `<matchId>:1:<n>` or
+`<matchId>:hub_<season>:<n>` is an episode suffix. `split(':')[0]` reduced the CDNLive id to
+`cdn_daddy`, which matched nothing, so live CDNLive cards returned `{"streams":[]}` in ~8 ms while
+colon-free ids (`cdn_2588551`) played. Use `parseAddonId` from `src/services/AddonId.js` in both
+`handleStream` and `handleMeta`.
+
 ---
 
 ## 7. Verified commands

@@ -8,6 +8,7 @@ const { getMatchTier } = require('./services/MainstreamRankingService');
 const { extractTeamsFromTitle } = require('./services/TeamNameExtractor');
 const { filterReplayMatches } = require('./services/ReplayFilterService');
 const { parseLiveLeagues, matchesLiveLeague } = require('./services/LiveLeagueFilter');
+const { parseAddonId } = require('./services/AddonId');
 
 function getKickoff(d) {
   if (!d) return 0;
@@ -1810,7 +1811,7 @@ async function handleMeta(type, id, config) {
     return buildReplayHubMeta(id, config);
   }
 
-  const matchId = id.replace('nuvio_sport_', '').split(':')[0];
+  const { matchId } = parseAddonId(id);
   const cacheService = container.resolve('cacheService');
   const match = cacheService.findMatch(matchId);
 
