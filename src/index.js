@@ -28,6 +28,7 @@ const { handleCatalog, handleMeta, isReplayMatch } = require('./catalog');
 const { handleStream } = require('./streams');
 const { PORT, BASE_URL, STREAM_BASE_URL, getRequestBaseUrl, getLocalIp } = require('./config');
 const { isLocalDirectRequest } = require('./services/localRequest');
+const { REWRITE_SCAN_PREFIXES, rewriteAddonUrl } = require('./services/AddonUrlRewriter');
 const container = require('./container');
 const https = require('https');
 const http = require('http');
@@ -996,38 +997,12 @@ app.use('/api', createProxyMiddleware({
 // dynamically rewrite all internal proxy URLs (/img, /watch, /api/manifest)
 // to match the client's incoming Host and Protocol.
 
-// Rewriting can only fire when one of these prefixes appears somewhere in the
-// payload (both the relative and absolute-URL branches below match on them).
+// Rewriting can only fire when one of the addon prefixes appears somewhere in
+// the payload (both the relative and absolute-URL branches match on them).
 // A substring scan is far cheaper than JSON-parsing multi-megabyte hub
-// responses that carry no relative URLs, so payloads without any prefix are
-// passed through untouched. Keep in sync with the prefix lists in rewriteUrl.
-const STREAM_PREFIXES = [
-  '/api/manifest',
-  '/api/dash',
-  '/api/hls',
-  '/hls/resource',
-  '/api/soccerfull',
-  '/api/mp4proxy',
-  '/api/fastmp4',
-  '/api/scorezone',
-  '/api/hlschunk'
-];
-
-const METADATA_PREFIXES = [
-  '/img',
-  '/watch',
-  '/logo',
-  '/posters',
-  '/donate'
-];
-
-const REWRITE_SCAN_PREFIXES = [...STREAM_PREFIXES, ...METADATA_PREFIXES];
-// Match complete endpoint names or their path/file forms, never a lookalike
-// such as /api/leaflet. Generic upstream /hls paths are not addon endpoints.
-const matchesRewritePrefix = (url, prefix) => url === prefix ||
-  url.startsWith(`${prefix}/`) || url.startsWith(`${prefix}?`) ||
-  url.startsWith(`${prefix}#`) ||
-  (url.startsWith(`${prefix}.`) && /^\.[A-Za-z0-9]+(?:[?#]|$)/.test(url.slice(prefix.length)));
+// responses that carry no internal URLs, so payloads without any prefix are
+// passed through untouched. The prefix lists and both branches live in
+// services/AddonUrlRewriter so the regression tests exercise the real matcher.
 
 app.use((req, res, next) => {
   const isAddonRoute = req.path === '/manifest.json' || 
@@ -1070,35 +1045,12 @@ app.use((req, res, next) => {
         let modified = false;
 
         const rewriteUrl = (url) => {
-          if (!url || typeof url !== 'string') return url;
-          // Relative stream URLs -> dedicated stream subdomain (if configured)
-          for (const prefix of STREAM_PREFIXES) {
-            if (matchesRewritePrefix(url, prefix)) {
-              modified = true;
-              return `${effectiveStreamBaseUrl}${url}`;
-            }
-          }
-          // Relative metadata & static URLs -> main addon domain
-          for (const prefix of METADATA_PREFIXES) {
-            if (matchesRewritePrefix(url, prefix)) {
-              modified = true;
-              return `${currentBaseUrl}${url}`;
-            }
-          }
-          // Absolute URLs matching known addon stream endpoints. Keep generic
-          // CDN /hls/ paths untouched; only /hls/resource belongs to the addon.
-          const streamMatch = url.match(/^(?:https?:\/\/[^\/]+)(\/(?:api\/manifest|api\/dash|api\/mp4proxy|api\/fastmp4|api\/hlschunk|api\/hls|hls\/resource|api\/soccerfull|api\/scorezone)(?:[?\/].*|\.[A-Za-z0-9]+)?)$/);
-          if (streamMatch) {
-            modified = true;
-            return `${effectiveStreamBaseUrl}${streamMatch[1]}`;
-          }
-          // Absolute URLs matching metadata prefixes
-          const metaMatch = url.match(/^(?:https?:\/\/[^\/]+)(\/(?:img|watch|logo|posters|donate)(?:[?\/].*|\.[A-Za-z0-9]+)?)$/);
-          if (metaMatch) {
-            modified = true;
-            return `${currentBaseUrl}${metaMatch[1]}`;
-          }
-          return url;
+          const rewritten = rewriteAddonUrl(url, {
+            currentBaseUrl,
+            streamBaseUrl: effectiveStreamBaseUrl
+          });
+          if (rewritten !== url) modified = true;
+          return rewritten;
         };
 
         // 1. Streams payload (/stream/*/*.json)

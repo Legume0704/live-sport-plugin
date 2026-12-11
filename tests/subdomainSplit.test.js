@@ -2,6 +2,7 @@
 
 const http = require('node:http');
 const express = require('express');
+const { REWRITE_SCAN_PREFIXES, rewriteAddonUrl } = require('../src/services/AddonUrlRewriter');
 
 describe('Subdomain Split Architecture (Stream vs Metadata Isolation)', () => {
   const originalEnv = process.env;
@@ -65,19 +66,6 @@ describe('Subdomain Split Architecture (Stream vs Metadata Isolation)', () => {
       const { STREAM_BASE_URL, getRequestBaseUrl } = require('../src/config');
       const app = express();
 
-      const STREAM_PREFIXES = [
-        '/api/manifest',
-        '/api/dash',
-        '/api/hls',
-        '/hls/resource',
-        '/api/soccerfull',
-        '/api/mp4proxy',
-        '/api/fastmp4',
-        '/api/hlschunk'
-      ];
-      const METADATA_PREFIXES = ['/img', '/watch', '/logo', '/posters', '/donate'];
-      const REWRITE_SCAN_PREFIXES = [...STREAM_PREFIXES, ...METADATA_PREFIXES];
-
       app.use((req, res, next) => {
         const isAddonRoute = req.path.includes('/catalog/') || req.path.includes('/stream/');
         if (!isAddonRoute) return next();
@@ -105,30 +93,12 @@ describe('Subdomain Split Architecture (Stream vs Metadata Isolation)', () => {
           let modified = false;
           const body = JSON.parse(bodyString);
           const rewriteUrl = (url) => {
-            if (!url || typeof url !== 'string') return url;
-            for (const prefix of STREAM_PREFIXES) {
-              if (url.startsWith(prefix)) {
-                modified = true;
-                return `${effectiveStreamBaseUrl}${url}`;
-              }
-            }
-            for (const prefix of METADATA_PREFIXES) {
-              if (url.startsWith(prefix)) {
-                modified = true;
-                return `${currentBaseUrl}${url}`;
-              }
-            }
-            const streamMatch = url.match(/^(?:https?:\/\/[^\/]+)(\/(?:api\/manifest|api\/dash|api\/mp4proxy|api\/fastmp4|api\/hlschunk|api\/hls|hls\/resource|api\/soccerfull)(?:[?\/].*|\.[A-Za-z0-9]+)?)$/);
-            if (streamMatch) {
-              modified = true;
-              return `${effectiveStreamBaseUrl}${streamMatch[1]}`;
-            }
-            const metaMatch = url.match(/^(?:https?:\/\/[^\/]+)(\/(?:img|watch|logo|posters|donate)(?:[?\/].*|\.[A-Za-z0-9]+)?)$/);
-            if (metaMatch) {
-              modified = true;
-              return `${currentBaseUrl}${metaMatch[1]}`;
-            }
-            return url;
+            const rewritten = rewriteAddonUrl(url, {
+              currentBaseUrl,
+              streamBaseUrl: effectiveStreamBaseUrl
+            });
+            if (rewritten !== url) modified = true;
+            return rewritten;
           };
 
           if (body.streams && Array.isArray(body.streams)) {

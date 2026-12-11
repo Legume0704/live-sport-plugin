@@ -307,10 +307,10 @@ describe('ScoreZoneProvider & Manifest Proxy Test Suite', () => {
     await expect(provider.getMatches()).resolves.toEqual([]);
   });
 
-  // 10. source scan validates index.js prefix and regex
-  test('10. source scan validates index.js prefix and regex', () => {
-    const indexPath = path.resolve(__dirname, '../src/index.js');
-    const content = fs.readFileSync(indexPath, 'utf8');
+  // 10. source scan validates the rewriter prefix and regex
+  test('10. source scan validates the rewriter prefix and regex', () => {
+    const rewriterPath = path.resolve(__dirname, '../src/services/AddonUrlRewriter.js');
+    const content = fs.readFileSync(rewriterPath, 'utf8');
 
     expect(content).toContain("'/api/scorezone'");
     expect(content).toMatch(/api\\\/soccerfull\|api\\\/scorezone/);

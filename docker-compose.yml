@@ -10,4 +10,13 @@ services:
       - PORT=7000
       # If you are hosting this on a public VPS, uncomment the line below and set your domain or IP
       # - ADDON_URL=http://your-server-ip:7000
+    # Runtime overrides. Dockhand writes non-secret stack variables to
+    # .env.dockhand; without this reference they only feed compose
+    # interpolation and never reach the container. Both files are optional, so
+    # a fresh clone without either still deploys.
+    env_file:
+      - path: .env
+        required: false
+      - path: .env.dockhand
+        required: false
     restart: unless-stopped

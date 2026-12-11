@@ -107,7 +107,8 @@ In order (each step is load-bearing; reordering breaks routes):
        is explicitly trusted (`:855`)
     3. `ResolverConflictGate` — **503** once a resolver port conflict has been observed (`:858`)
     4. `createProxyMiddleware` → `127.0.0.1:${RESOLVER_PORT}/api` (`:860`)
-13. Universal JSON base-URL rewriter (wraps `res.write`/`res.end`, addon paths only, `:911`).
+13. Universal JSON base-URL rewriter (wraps `res.write`/`res.end`, addon paths only;
+    prefix lists and both URL branches live in `src/services/AddonUrlRewriter.js`).
 14. `GET /:config?/manifest.json` override (`:1061`) — shadows the SDK's own manifest.
 15. Config-segment rewrite middleware (base64url → URL-encoded JSON; `rf`/`lg`/`ws`, `:1213`).
 16. Direct handler for `nuvio_sports_replays_*` collection sub-catalogs.
@@ -399,9 +400,13 @@ or spawned means adding it to that list** — otherwise it works in `npm run dev
 `dist/`.
 
 ### 6.8 The JSON rewriter buffers whole addon bodies
-`src/index.js:911` replaces `res.write`/`res.end` and concatenates every chunk before deciding to
+`src/index.js` replaces `res.write`/`res.end` and concatenates every chunk before deciding to
 rewrite. It matches only `/manifest.json`, `/catalog/`, `/meta/`, `/stream/`. Generated **SVG** never
 passes through it (`src/services/EmbedBase.js` documents the blank-logo failure) — embed absolute URLs.
+The prefix lists and both URL branches live in `src/services/AddonUrlRewriter.js`. Absolute addon URLs
+are matched with any file extension *before* the optional query/path tail, because
+`/api/manifest.m3u8?url=…` is routine: requiring the extension at end-of-string leaked the
+container's bridge address to the player.
 
 ### 6.9 Requiring `src/index.js` can start a child process
 `src/index.js` requires `./resolverManager`, whose module body may spawn the resolver (legacy mode).

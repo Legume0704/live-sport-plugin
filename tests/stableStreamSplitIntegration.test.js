@@ -3,11 +3,13 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { REWRITE_SCAN_PREFIXES, rewriteAddonUrl } = require('../src/services/AddonUrlRewriter');
 
 // Run the actual response middleware with in-memory request/response objects.
 // Do not load the app, providers, native modules, workers or a listening server.
 const source = fs.readFileSync(path.join(__dirname, '../src/index.js'), 'utf8');
-const start = source.indexOf('const STREAM_PREFIXES =');
+const rewriterMarker = source.indexOf('Universal Dynamic Base URL Response Rewriter');
+const start = source.indexOf('app.use((req, res, next) => {', rewriterMarker);
 const end = source.lastIndexOf('/**', source.indexOf('Decodes a config URL segment.', start));
 
 function rewriteResponse(body, streamBase = 'https://media.addon.example') {
@@ -18,7 +20,9 @@ function rewriteResponse(body, streamBase = 'https://media.addon.example') {
     app: { use(value) { middleware = value; } },
     STREAM_BASE_URL: streamBase,
     getRequestBaseUrl: () => 'https://addon.example',
-    Buffer
+    Buffer,
+    REWRITE_SCAN_PREFIXES,
+    rewriteAddonUrl
   });
   const res = {
     write() {},
