@@ -28,6 +28,14 @@ try { require('sharp').cache(false); } catch (_) {}
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Safari/537.36';
 
+// Cache-buster for generated artwork URLs. Coil (the image loader in Nuvio)
+// keys its disk cache on the full URL and serves a still-fresh response without
+// revalidating, so a corrected JPEG at the same URL can stay invisible for the
+// full max-age. Bump this whenever generated artwork changes (fonts, layout,
+// colours) and every client refetches on next catalog load - no per-device
+// "clear cache" needed.
+const CARD_VERSION = '3';
+
 const IMAGE_TTL_MS = 10 * 60 * 1000;   // 10 minutes
 const CACHE_MAX_ENTRIES = 120;
 const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
@@ -430,21 +438,21 @@ function proxyUrl(baseUrl, sourceUrl, { text = '', color = '333333', embed = fal
   if (!validUrl) return null;
   let url = `${baseUrl}/img?url=${encodeURIComponent(validUrl)}&text=${encodeURIComponent(text)}&color=${color}`;
   if (embed) url += '&embed=1';
-  return url;
+  return `${url}&v=${CARD_VERSION}`;
 }
 
 function placeholderUrl(baseUrl, text, color, shape = 'landscape') {
-  return `${baseUrl}/img/placeholder?text=${encodeURIComponent(text || '')}&color=${color || '3b82f6'}&shape=${shape}`;
+  return `${baseUrl}/img/placeholder?text=${encodeURIComponent(text || '')}&color=${color || '3b82f6'}&shape=${shape}&v=${CARD_VERSION}`;
 }
 
 function sportPosterUrl(baseUrl, sport, shape = 'poster') {
-  return `${baseUrl}/img/sport/${encodeURIComponent(sport)}?shape=${shape}`;
+  return `${baseUrl}/img/sport/${encodeURIComponent(sport)}?shape=${shape}&v=${CARD_VERSION}`;
 }
 
 function datePosterUrl(baseUrl, displayDate, count = 0, sportKey = null, shape = 'poster') {
   let url = `${baseUrl}/img/date?date=${encodeURIComponent(displayDate)}&count=${encodeURIComponent(count)}&shape=${shape}`;
   if (sportKey) url += `&sport=${encodeURIComponent(sportKey)}`;
-  return url;
+  return `${url}&v=${CARD_VERSION}`;
 }
 
 /**
@@ -477,7 +485,7 @@ function matchCardUrl(baseUrl, spec = {}) {
   put('sc', spec.score);
   put('shape', spec.shape);
   if (Array.from(params.keys()).length > 0) {
-    put('v', '2');
+    put('v', CARD_VERSION);
   }
 
   const qs = params.toString();

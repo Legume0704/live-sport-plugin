@@ -1834,6 +1834,7 @@ async function handleMeta(type, id, config) {
   if (!match || !Array.isArray(match.sources) || match.sources.length === 0) {
     const slug = matchId.replace(/^[a-z0-9]+_[0-9]+_/, '').replace(/-/g, ' ');
     const title = slug.replace(/\b\w/g, c => c.toUpperCase()) || 'Sports Event';
+    const fallbackCard = imageService.matchCardUrl(BASE_URL, { title });
     return {
       meta: {
         id: `nuvio_sport_${matchId}`,
@@ -1841,8 +1842,8 @@ async function handleMeta(type, id, config) {
         name: `⏱️ ${title}`,
         genres: ['SPORTS'],
         posterShape: 'landscape',
-        poster: `${BASE_URL}/img/match?title=${encodeURIComponent(title)}`,
-        background: `${BASE_URL}/img/match?title=${encodeURIComponent(title)}`,
+        poster: fallbackCard,
+        background: fallbackCard,
         logo: `${BASE_URL}/logo.png`,
         description: 'This event may have ended or updated in the schedule. Please refresh the catalog or check back shortly.',
         behaviorHints: {
