@@ -2,6 +2,17 @@ FROM node:22-slim
 
 WORKDIR /app
 
+# Fonts are required at runtime: generated poster/match cards are SVGs
+# rasterized to JPEG by sharp (librsvg/Pango). node:slim ships no fonts, so
+# without this every glyph renders as an empty tofu box (notably in Hindi,
+# Tamil and Arabic channel/poster text). fontconfig lets librsvg discover them.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      fontconfig \
+      fonts-dejavu-core \
+      fonts-noto-core \
+      fonts-noto-color-emoji \
+    && rm -rf /var/lib/apt/lists/*
+
 # Copy package configs and install dependencies
 COPY package*.json ./
 RUN npm install
