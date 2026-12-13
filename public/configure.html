@@ -623,6 +623,15 @@
             </select>
             <p class="hint">Web streams open an external browser window. Hide them to only see native streams.</p>
           </div>
+
+          <div class="field wide group">
+            <label for="networksFilter">24/7 Live Networks</label>
+            <select id="networksFilter">
+              <option value="all">All countries</option>
+              <option value="us">US channels only</option>
+            </select>
+            <p class="hint">US channels only hides non-US channels from the 24/7 Live TV catalog. The catalog's own genre dropdown (e.g. USA TV) still works on top of this.</p>
+          </div>
         </div>
         </div>
       </section>
@@ -918,6 +927,7 @@
     const liveLangFeedback = document.getElementById('liveLangFeedback');
     const replayFilterSelect = document.getElementById('replayFilter');
     const replaySourcesContainer = document.getElementById('replaySourcesContainer');
+    const networksFilterSelect = document.getElementById('networksFilter');
 
     function syncReplayVisibility() {
       if (!replaySourcesContainer || !replayFilterSelect) return;
@@ -1465,6 +1475,10 @@
       webStreamsSelect.value = existingConfig.webStreams === 'disabled' ? 'disabled' : 'enabled';
     }
 
+    if (networksFilterSelect) {
+      networksFilterSelect.value = existingConfig.networksFilter === 'us' ? 'us' : 'all';
+    }
+
     if (existingConfig.sports) {
       if (existingConfig.sports === 'none') {
         checkboxes.forEach(cb => { cb.checked = false; cb.closest('.checkbox-label').classList.remove('active'); });
@@ -1558,7 +1572,7 @@
     let effectiveOrigin = window.location.origin;
 
     // Renders the live summary chips from the current selections.
-    function renderSummary(selectedSports, selectedLive, selectedReplay, tz, liveLangSummary, replayFilter, webStreams, liveLeaguesSummary) {
+    function renderSummary(selectedSports, selectedLive, selectedReplay, tz, liveLangSummary, replayFilter, webStreams, liveLeaguesSummary, networksFilter) {
       if (!configSummary) return;
       // Values come straight from user input, so escape before interpolating
       // into innerHTML.
@@ -1573,7 +1587,8 @@
         { k: 'Timezone', v: tz || 'n/a' },
         { k: 'Live languages', v: liveLangSummary || 'All (English first)' },
         { k: 'Replays', v: isReplayDisabled ? 'Hidden' : (replayFilter === 'mainstream' ? 'Mainstream' : 'All') },
-        { k: 'Web Streams', v: webStreams === 'disabled' ? 'Hidden' : 'Included' }
+        { k: 'Web Streams', v: webStreams === 'disabled' ? 'Hidden' : 'Included' },
+        { k: 'Live TV region', v: networksFilter === 'us' ? 'US only' : 'All' }
       ];
       let warningHtml = '';
       if (liveLeaguesSummary === 'None') {
@@ -1591,6 +1606,7 @@
       const langMode = (langModeOnly && langModeOnly.checked) ? 'only' : 'all';
       const replayFilter = replayFilterSelect ? replayFilterSelect.value : 'all';
       const webStreams = webStreamsSelect ? webStreamsSelect.value : 'enabled';
+      const networksFilter = networksFilterSelect ? networksFilterSelect.value : 'all';
       const selectedSports = Array.from(checkboxes).filter(cb => cb.checked).map(cb => cb.value);
       const selectedLive = Array.from(liveSourceCheckboxes).filter(cb => cb.checked).map(cb => cb.value);
       const selectedReplay = Array.from(replaySourceCheckboxes).filter(cb => cb.checked).map(cb => cb.value);
@@ -1639,6 +1655,7 @@
 
       if (replayFilter && replayFilter !== 'all') config.replayFilter = replayFilter;
       if (webStreams === 'disabled') config.webStreams = 'disabled';
+      if (networksFilter === 'us') config.networksFilter = 'us';
 
       // Live leagues calculation
       const curatedLeagueCbs = document.querySelectorAll('#liveLeagueGroupsContainer input[type="checkbox"]');
@@ -1734,7 +1751,7 @@
       if (manualUrl) manualUrl.value = manifestUrl;
       if (collectionsUrlInput) collectionsUrlInput.value = collectionsUrl;
 
-      renderSummary(selectedSports, selectedLive, selectedReplay, tz, liveLangSummary, replayFilter, webStreams, liveLeaguesSummary);
+      renderSummary(selectedSports, selectedLive, selectedReplay, tz, liveLangSummary, replayFilter, webStreams, liveLeaguesSummary, networksFilter);
       renderProgress(selectedSports, selectedLive, selectedReplay, teams, tz, replayFilter);
       applyValidity();
       syncDeviceSetupGate();
@@ -1938,6 +1955,7 @@
     }
     if (replayFilterSelect) replayFilterSelect.addEventListener('change', updateLink);
     if (webStreamsSelect) webStreamsSelect.addEventListener('change', updateLink);
+    if (networksFilterSelect) networksFilterSelect.addEventListener('change', updateLink);
 
     [...checkboxes, ...sourceCheckboxes].forEach(cb => {
       cb.addEventListener('change', (e) => {

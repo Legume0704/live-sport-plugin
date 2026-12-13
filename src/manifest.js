@@ -80,6 +80,9 @@ const manifest = {
     // 'all' (default) lists every replay; 'mainstream' hides niche and
     // lower-division fixtures from the replay catalogs and hubs.
     { key: 'replayFilter', title: 'Replay Catalog (all or mainstream)', type: 'text', default: 'all' },
+    // 'all' (default) lists 24/7 channels from every country; 'us' keeps only
+    // US channels. The catalog genre dropdown still works on top of this.
+    { key: 'networksFilter', title: '24/7 Live Networks (all or us)', type: 'text', default: 'all' },
     { key: 'liveSources', title: 'Live & TV Sources (comma separated)', type: 'text', default: 'all' },
     { key: 'replaySources', title: 'Replay & VOD Sources (comma separated)', type: 'text', default: 'all' },
     { key: 'sources', title: 'All Sources (legacy, comma separated)', type: 'text', default: 'all' }

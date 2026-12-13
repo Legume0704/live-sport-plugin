@@ -1710,6 +1710,22 @@ async function handleCatalogUncached(type, id, extra, config) {
       });
     }
   }
+
+  // ── Persistent region filter for 24/7 Live Networks ──────────────────────
+  // Set from the config UI (networksFilter=us). It narrows the base list before
+  // the genre dropdown and search apply, and composes with `genre=USA TV`.
+  if (categoryMatch === 'networks') {
+    const nf = conf && typeof conf.networksFilter === 'string'
+      ? conf.networksFilter.trim().toLowerCase()
+      : '';
+    if (nf === 'us' || nf === 'usa' || nf === 'united states') {
+      filteredMatches = filteredMatches.filter(m => {
+        const league = (m.league || '').toLowerCase();
+        const combined = `${m.title || ''} ${m.league || ''}`.toLowerCase();
+        return league.includes('usa') || /\b(usa|united states|us)\b/i.test(combined);
+      });
+    }
+  }
   if (extra && extra.search) {
     const searchRaw = String(extra.search).trim().toLowerCase();
     const tokens = searchRaw.split(/\s+/).filter(Boolean);
